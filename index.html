@@ -205,10 +205,10 @@ details summary{cursor:pointer;color:var(--muted);font-size:15px;padding:12px 2p
 <div id="sheets"></div>
 <div class="toast" id="toast" role="status" hidden></div>
 <!-- Die nächste Zeile braucht die alte App (bis Version 11), um das Update zu erkennen -->
-<span hidden id="ver-txt">Version 113</span>
+<span hidden id="ver-txt">Version 114</span>
 <script>
 (function(){
-  const VERSION = '12.0';
+  const VERSION = '12.1';
   const KEY = 'trainingslog-v1';           // gleicher Speicherplatz wie bisher, alle alten Trainings bleiben
   const $ = (s, r = document) => r.querySelector(s);
   const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -304,6 +304,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:15px;padding:12px 2p
     };
     if (data.draft && data.draft.keep) data.draft.keep = conv(data.draft.keep);
     data.draft = conv(data.draft);
+    // Aufwärmsätze gibt es seit 12.1 nicht mehr: leere aus dem laufenden Training nehmen, ausgefüllte bleiben
+    if (data.draft && data.draft.editId == null) data.draft.exercises.forEach(e => { const w = e.sets.filter(x => x.kind !== 'warm' || x.done || filled(x.reps) || filled(x.kg)); if (w.length) e.sets = w; });
   }
   migrate();
 
@@ -360,9 +362,9 @@ details summary{cursor:pointer;color:var(--muted);font-size:15px;padding:12px 2p
 
   const emptySet = s => s && s.kind === 'warm' ? { kg:'', reps:'', kind:'warm' } : s && s.kind === 'drop' && dropsOf(s).length ? { kg:'', reps:'', kind:'drop', drops: dropsOf(s).map(() => ({ kg:'', reps:'' })) } : { kg:'', reps:'' };
   function newEx(name){
-    const L = lastEx(name);   // genauso viele Sätze wie beim letzten Mal
-    let sets = L ? L.ex.sets.map(emptySet) : Array.from({ length: Math.max(1, Math.min(8, +data.defSets || 3)) }, () => emptySet());
-    if (!L && data.warmup) sets.unshift(emptySet({ kind:'warm' }));
+    const L = lastEx(name);   // genauso viele Sätze wie beim letzten Mal, ohne alte Aufwärmsätze
+    let sets = L ? L.ex.sets.filter(s => s.kind !== 'warm').map(emptySet) : [];
+    if (!sets.length) sets = Array.from({ length: Math.max(1, Math.min(8, +data.defSets || 3)) }, () => emptySet());
     return { name, note: lastNote(name), sets };
   }
 
@@ -659,8 +661,8 @@ details summary{cursor:pointer;color:var(--muted);font-size:15px;padding:12px 2p
   }
   function setMenu(i, j){
     const e = data.draft.exercises[i], s = e.sets[j];
-    sheet(s.kind === 'warm' ? 'Aufwärmsatz' : 'Satz ' + e.sets.slice(0, j + 1).filter(x => x.kind !== 'warm').length, rows([s.kind === 'warm' ? ['norm', 'Als normalen Satz zählen'] : ['warm', 'Als Aufwärmsatz markieren'], s.kind !== 'warm' && ['drop', 'Drop anhängen'], ['rm', 'Satz löschen', 1]]), k => {
-      if (k === 'norm') delete s.kind; if (k === 'warm'){ s.kind = 'warm'; delete s.drops; }
+    sheet(s.kind === 'warm' ? 'Aufwärmsatz' : 'Satz ' + e.sets.slice(0, j + 1).filter(x => x.kind !== 'warm').length, rows([s.kind === 'warm' ? ['norm', 'Als normalen Satz zählen'] : ['drop', 'Drop anhängen'], ['rm', 'Satz löschen', 1]]), k => {
+      if (k === 'norm') delete s.kind;
       if (k === 'drop') addDrop(s); if (k === 'rm') e.sets.splice(j, 1);
       save(); renderWork();
     }, { day: data.draft.type });

@@ -1,5 +1,5 @@
 // Offline-Cache für den Trainingslog. VERSION erhöhen, wenn sich Dateien ändern.
-const VERSION = 113;
+const VERSION = 114;
 const CACHE = 'trainingslog-v' + VERSION;
 const CORE = ['./', './index.html', './manifest.json', './barlow600.woff2', './icon13-180.png', './icon13-192.png', './icon13-512.png'];
 
